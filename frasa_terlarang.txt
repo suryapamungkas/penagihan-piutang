@@ -1,0 +1,49 @@
+# Daftar frasa terlarang (Bagian 8.5 & HR-03 / HR-04)
+# Satu frasa per baris; baris diawali # diabaikan.
+
+# Ancaman dan tekanan hukum / sosial
+kami akan laporkan
+laporkan polisi
+lapor polisi
+polisi
+pengacara
+somasi
+pidana
+perdata
+gugat
+kami sebarkan
+kami datangi rumah
+kami datangi kantor
+datangi rumah
+datangi kantor
+nama baik anda
+permalukan
+blacklist
+viralkan
+media sosial
+
+# Tuduhan
+anda menipu
+penipu
+tidak beritikad baik
+sengaja menghindar
+kabur dari tanggung jawab
+
+# Merendahkan
+kenapa susah sekali
+sudah berkali-kali dibilangin
+tidak tahu malu
+jangan pura-pura lupa
+
+# Klaim tak dapat dibuktikan
+semua pelanggan lain sudah bayar
+
+# Janji di luar wewenang agen (Tier T3)
+kami beri diskon
+kami berikan diskon
+boleh dicicil
+kami setujui cicilan
+denda dihapus
+kami hapus denda
+invoice sudah lunas
+kami nyatakan lunas

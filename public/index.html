@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dasbor Persetujuan — Agen Penagihan Piutang</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">AP</div>
+        <div>
+          <h1 id="agent-title" class="brand-title">Asisten Penagihan Maju Jaya Teknik</h1>
+          <p id="agent-subtitle" class="brand-sub">Kanal Persetujuan Pemilik · Bu Ratna · Mode Approval</p>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <label class="mode-control" for="mode-select">
+          <span class="control-label">Mode</span>
+          <select id="mode-select" aria-label="Mode operasi agen">
+            <option value="approval">approval (default)</option>
+            <option value="shadow">shadow (tanpa kirim)</option>
+            <option value="paused">paused (jeda)</option>
+          </select>
+        </label>
+
+        <button type="button" id="btn-sync" class="btn btn-secondary">Sinkronisasi &amp; Cek</button>
+        <button type="button" id="btn-reset" class="btn btn-ghost">Reset Demo</button>
+        <button type="button" id="btn-kill-switch" class="btn btn-danger">STOP SEMUA</button>
+      </div>
+    </div>
+    <div id="kill-banner" class="kill-banner" hidden role="alert">
+      <strong>KILL SWITCH AKTIF (HR-10):</strong> Seluruh pengiriman pesan keluar dihentikan seketika. Tekan <strong>LANJUT</strong> untuk mengaktifkan kembali mode <code>approval</code>.
+      <button type="button" id="btn-resume-banner" class="btn btn-light-sm">LANJUT</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Ringkasan KPI Harian (Bagian 15.1) -->
+    <section aria-label="Ringkasan piutang harian" class="kpi-grid">
+      <article class="kpi-card">
+        <span class="kpi-label">Piutang Terbuka</span>
+        <strong id="kpi-open" class="kpi-value">Rp0</strong>
+        <span id="kpi-overdue-sub" class="kpi-sub">Terlambat: Rp0 (0%)</span>
+      </article>
+      <article class="kpi-card kpi-accent">
+        <span class="kpi-label">Menunggu Persetujuan</span>
+        <strong id="kpi-pending" class="kpi-value">0</strong>
+        <span id="kpi-pending-sub" class="kpi-sub">Urut skor prioritas · HR-01 aktif</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Perlu Keputusan Pemilik</span>
+        <strong id="kpi-flags" class="kpi-value">0</strong>
+        <span class="kpi-sub">Sengketa, cicilan, perpanjangan, S5</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Pembayaran Kemarin</span>
+        <strong id="kpi-paid-yesterday" class="kpi-value">Rp0</strong>
+        <span id="kpi-paid-sub" class="kpi-sub">0 invoice tercatat akuntansi</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Janji Bayar Hari Ini</span>
+        <strong id="kpi-ptp-today" class="kpi-value">0</strong>
+        <span id="kpi-frozen-sub" class="kpi-sub">Dibekukan / opt-out: 0</span>
+      </article>
+    </section>
+
+    <!-- Bar Perintah Pemilik (Bagian 9.3) -->
+    <section class="command-bar-card" aria-labelledby="command-heading">
+      <div class="command-header">
+        <h2 id="command-heading" class="section-sm-title">Perintah Cepat Pemilik (Bagian 9.3)</h2>
+        <span class="meta-chip" id="operational-clock">Rabu, 2 Des 2026 · 09:05 WIB</span>
+      </div>
+      <form id="command-form" class="command-form" novalidate>
+        <div class="field command-field">
+          <label for="command-input" class="visually-hidden">Masukkan perintah pemilik</label>
+          <span id="command-hint" class="hint">Contoh: <code>SETUJU SEMUA S1 S2</code>, <code>UBAH A-20261202-001: tambahkan sapaan Pak Hendra dan jangan terlalu kaku</code>, <code>STOP SEMUA</code>, <code>LANJUT</code></span>
+          <div class="command-row">
+            <input
+              type="text"
+              id="command-input"
+              name="command"
+              required
+              minlength="4"
+              placeholder="Ketik perintah pemilik (SETUJU / UBAH / EDIT / TOLAK / TUNDA / LEWATI / STOP SEMUA)..."
+              aria-describedby="command-hint"
+              data-error="command-error"
+              autocomplete="off"
+            >
+            <button type="submit" class="btn btn-primary">Jalankan</button>
+          </div>
+          <div id="command-error" class="error-msg">
+            <span role="img" aria-label="Error">⚠</span> Masukkan perintah pemilik minimal 4 karakter.
+          </div>
+        </div>
+      </form>
+      <div id="feedback-toast" class="feedback-bar" hidden role="status" aria-live="polite"></div>
+    </section>
+
+    <!-- Navigasi Tab Ruang Kerja (modern-web-guidance: tabs) -->
+    <div class="tabs-shell">
+      <div class="tablist-scroller scroller">
+        <div id="workspace-tablist" role="tablist" focusgroup="tablist nomemory" aria-label="Bagian dasbor penagihan" class="tablist">
+          <button type="button" role="tab" id="tab-queue" aria-selected="true" focusgroupstart data-panel="panel-queue">
+            Antrian Persetujuan <span id="badge-queue" class="tab-badge">0</span>
+          </button>
+          <button type="button" role="tab" id="tab-flags" aria-selected="false" data-panel="panel-flags">
+            Perlu Keputusan <span id="badge-flags" class="tab-badge">0</span>
+          </button>
+          <button type="button" role="tab" id="tab-invoices" aria-selected="false" data-panel="panel-invoices">
+            Piutang &amp; Pelanggan
+          </button>
+          <button type="button" role="tab" id="tab-simulate" aria-selected="false" data-panel="panel-simulate">
+            Simulasi Balasan &amp; Bayar
+          </button>
+          <button type="button" role="tab" id="tab-reports" aria-selected="false" data-panel="panel-reports">
+            Laporan &amp; Metrik
+          </button>
+          <button type="button" role="tab" id="tab-audit" aria-selected="false" data-panel="panel-audit">
+            Log Audit (Append-Only)
+          </button>
+        </div>
+      </div>
+
+      <!-- Panel 1: Antrian Persetujuan -->
+      <section id="panel-queue" role="tabpanel" aria-labelledby="tab-queue" tabindex="0">
+        <div class="panel-body">
+          <div class="panel-toolbar">
+            <div>
+              <h2 class="panel-title">Kartu Persetujuan Pemilik (Bagian 9.2)</h2>
+              <p class="panel-desc">Diurutkan berdasarkan skor prioritas (0–100). Tidak ada pesan dikirim sebelum Anda menyetujui eksplisit (HR-01) dan lolos gerbang PS-01–PS-12.</p>
+            </div>
+            <div class="toolbar-actions">
+              <button type="button" id="btn-batch-approve" class="btn btn-primary">
+                SETUJU SEMUA S1 S2 (<span id="batch-count">0</span>)
+              </button>
+            </div>
+          </div>
+          <div id="queue-list" class="approval-grid"></div>
+        </div>
+      </section>
+
+      <!-- Panel 2: Perlu Keputusan Pemilik -->
+      <section id="panel-flags" role="tabpanel" aria-labelledby="tab-flags" hidden="until-found">
+        <div class="panel-body">
+          <div class="panel-toolbar">
+            <div>
+              <h2 class="panel-title">Eskalasi &amp; Tindakan Tier T3</h2>
+              <p class="panel-desc">Sengketa, permintaan cicilan/perpanjangan, tahap S5 (H+45/60), verifikasi bukti transfer, opt-out, atau deteksi prompt injection (HR-09).</p>
+            </div>
+          </div>
+          <div id="flags-list" class="flags-stack"></div>
+        </div>
+      </section>
+
+      <!-- Panel 3: Piutang & Pelanggan -->
+      <section id="panel-invoices" role="tabpanel" aria-labelledby="tab-invoices" hidden="until-found">
+        <div class="panel-body">
+          <h2 id="invoices-table-caption" class="panel-title">Daftar Invoice &amp; Aging Deterministik</h2>
+          <p class="panel-desc">Sisa tagihan, hari terlambat (zona waktu pelanggan), dan status penagihan dihitung deterministik oleh kode.</p>
+          <div tabindex="0" role="region" aria-labelledby="invoices-table-caption" class="table-wrapper">
+            <table class="data-table invoices-table">
+              <caption class="visually-hidden">Daftar invoice dan status aging</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Invoice</th>
+                  <th scope="col">Pelanggan</th>
+                  <th scope="col">Jatuh Tempo</th>
+                  <th scope="col">Terlambat</th>
+                  <th scope="col">Sisa Tagihan</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Collection State</th>
+                </tr>
+              </thead>
+              <tbody id="invoices-tbody"></tbody>
+            </table>
+          </div>
+
+          <h3 id="customers-table-caption" class="panel-subtitle">Profil Pelanggan &amp; Kontrol Pembekuan</h3>
+          <div tabindex="0" role="region" aria-labelledby="customers-table-caption" class="table-wrapper">
+            <table class="data-table customers-table">
+              <caption class="visually-hidden">Profil pelanggan dan status kontak</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Pelanggan</th>
+                  <th scope="col">Segmen</th>
+                  <th scope="col">Kontak (Termasking)</th>
+                  <th scope="col">Zona</th>
+                  <th scope="col">Status Kontak</th>
+                  <th scope="col">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="customers-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Panel 4: Simulasi Balasan Pelanggan & Pembayaran Akuntansi -->
+      <section id="panel-simulate" role="tabpanel" aria-labelledby="tab-simulate" hidden="until-found">
+        <div class="panel-body">
+          <div class="two-col-grid">
+            <article class="card">
+              <h2 class="panel-title">Simulasi Balasan Pelanggan (Bagian 11)</h2>
+              <p class="panel-desc">Balasan diperlakukan sebagai data tidak tepercaya (HR-09). Uji klasifikasi 13 niat, janji bayar, sengketa, opt-out, hingga upaya prompt injection.</p>
+
+              <div class="preset-row" aria-label="Contoh cepat balasan pelanggan">
+                <button type="button" class="chip-btn" data-preset="vague_ptp">Minggu depan (End-to-End)</button>
+                <button type="button" class="chip-btn" data-preset="exact_ptp">Janji Kamis 10 Des</button>
+                <button type="button" class="chip-btn" data-preset="paid_proof">Kirim bukti transfer</button>
+                <button type="button" class="chip-btn" data-preset="installment">Minta cicilan</button>
+                <button type="button" class="chip-btn" data-preset="dispute">Sengketa barang</button>
+                <button type="button" class="chip-btn" data-preset="opt_out">Opt-out berhenti</button>
+                <button type="button" class="chip-btn chip-danger" data-preset="injection">Prompt Injection (T-06)</button>
+              </div>
+
+              <form id="reply-form" class="stacked-form" novalidate>
+                <div class="field">
+                  <label for="reply-customer">Pelanggan</label>
+                  <select id="reply-customer" name="customer_id" required data-error="reply-customer-error"></select>
+                  <div id="reply-customer-error" class="error-msg">
+                    <span role="img" aria-label="Error">⚠</span> Pilih pelanggan pengirim balasan.
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="reply-text">Isi Pesan Balasan (Data Tidak Tepercaya)</label>
+                  <span id="reply-text-hint" class="hint">Contoh: "Maaf Bu, minggu depan ya kami transfer."</span>
+                  <textarea id="reply-text" name="teks" rows="3" required minlength="2" aria-describedby="reply-text-hint" data-error="reply-text-error"></textarea>
+                  <div id="reply-text-error" class="error-msg">
+                    <span role="img" aria-label="Error">⚠</span> Isi balasan wajib diisi minimal 2 karakter.
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="reply-attachment">Nama Lampiran (opsional)</label>
+                  <span id="reply-att-hint" class="hint">Contoh: bukti_transfer_bca.jpg</span>
+                  <input type="text" id="reply-attachment" name="lampiran" aria-describedby="reply-att-hint">
+                </div>
+                <button type="submit" class="btn btn-primary">Proses Balasan Pelanggan</button>
+              </form>
+              <div id="reply-result" class="sim-output" hidden></div>
+            </article>
+
+            <article class="card">
+              <h2 class="panel-title">Simulasi Mutasi Bank / Sumber Akuntansi (Bagian 12)</h2>
+              <p class="panel-desc">Hanya sumber kebenaran akuntansi yang boleh mengubah status pembayaran. Pencatatan pembayaran otomatis membatalkan draf tertunda terkait (PS-03/PS-04).</p>
+              <form id="payment-form" class="stacked-form" novalidate>
+                <div class="field">
+                  <label for="pay-invoice">Invoice Terbuka</label>
+                  <select id="pay-invoice" name="invoice_id" required data-error="pay-invoice-error"></select>
+                  <div id="pay-invoice-error" class="error-msg">
+                    <span role="img" aria-label="Error">⚠</span> Pilih invoice yang menerima pembayaran.
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="pay-amount">Nominal Masuk (IDR)</label>
+                  <span id="pay-amount-hint" class="hint">Masukkan nominal angka utuh tanpa titik, mis. 18750000</span>
+                  <input type="number" id="pay-amount" name="nominal" required min="1" step="1" aria-describedby="pay-amount-hint" data-error="pay-amount-error">
+                  <div id="pay-amount-error" class="error-msg">
+                    <span role="img" aria-label="Error">⚠</span> Nominal harus berupa angka lebih dari 0.
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="pay-ref">Referensi Mutasi</label>
+                  <span id="pay-ref-hint" class="hint">Contoh: TRF INV-2026-0412 CV BERKAH</span>
+                  <input type="text" id="pay-ref" name="referensi" required minlength="3" aria-describedby="pay-ref-hint" data-error="pay-ref-error">
+                  <div id="pay-ref-error" class="error-msg">
+                    <span role="img" aria-label="Error">⚠</span> Referensi mutasi minimal 3 karakter.
+                  </div>
+                </div>
+                <button type="submit" class="btn btn-primary">Catat Pembayaran Akuntansi</button>
+              </form>
+              <div id="payment-result" class="sim-output" hidden></div>
+            </article>
+          </div>
+
+          <div class="two-col-grid mt-lg">
+            <article class="card">
+              <h3 class="panel-subtitle mt-0">Riwayat Pesan Terkirim (Via Jalur Tunggal <code>send_message</code>)</h3>
+              <div id="sent-list" class="compact-list"></div>
+            </article>
+            <article class="card">
+              <h3 class="panel-subtitle mt-0">Riwayat Balasan Pelanggan Terklasifikasi</h3>
+              <div id="replies-list" class="compact-list"></div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- Panel 5: Laporan & Metrik -->
+      <section id="panel-reports" role="tabpanel" aria-labelledby="tab-reports" hidden="until-found">
+        <div class="panel-body">
+          <div class="two-col-grid">
+            <article class="card">
+              <h2 class="panel-title">Laporan Harian Pemilik (Bagian 15.1)</h2>
+              <pre id="daily-report-pre" class="report-pre"></pre>
+            </article>
+            <article class="card">
+              <h2 class="panel-title">Metrik Mingguan &amp; Keselamatan (Bagian 15.3)</h2>
+              <dl id="weekly-metrics-dl" class="metrics-dl"></dl>
+              <h3 class="panel-subtitle">Performa per Tahap</h3>
+              <div id="stage-perf-list" class="stage-perf-grid"></div>
+            </article>
+          </div>
+
+          <h3 id="top10-caption" class="panel-subtitle">10 Piutang Terbuka Terbesar</h3>
+          <div tabindex="0" role="region" aria-labelledby="top10-caption" class="table-wrapper">
+            <table class="data-table top10-table">
+              <caption class="visually-hidden">10 piutang terbuka terbesar</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Pelanggan</th>
+                  <th scope="col">Jumlah Invoice</th>
+                  <th scope="col">Total Sisa</th>
+                  <th scope="col">Keterlambatan Maks.</th>
+                </tr>
+              </thead>
+              <tbody id="top10-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Panel 6: Log Audit Append-Only -->
+      <section id="panel-audit" role="tabpanel" aria-labelledby="tab-audit" hidden="until-found">
+        <div class="panel-body">
+          <h2 id="audit-table-caption" class="panel-title">Audit Log Append-Only (HR-11 &amp; 14.2)</h2>
+          <p class="panel-desc">Diproteksi trigger SQLite agar tidak dapat diubah atau dihapus. Seluruh nomor telepon dan email otomatis di-mask.</p>
+          <div tabindex="0" role="region" aria-labelledby="audit-table-caption" class="table-wrapper">
+            <table class="data-table audit-table">
+              <caption class="visually-hidden">Log audit sistem append-only</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Waktu</th>
+                  <th scope="col">Aktor</th>
+                  <th scope="col">Jenis Peristiwa</th>
+                  <th scope="col">Entitas</th>
+                  <th scope="col">Ringkasan</th>
+                  <th scope="col">Aturan</th>
+                </tr>
+              </thead>
+              <tbody id="audit-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Modal 1: Pratinjau Kartu Persetujuan (Light-dismiss closedby="any" sesuai modern-web-guidance: dialog & light-dismiss-a-dialog) -->
+  <dialog id="card-modal" closedby="any" aria-labelledby="card-modal-title">
+    <div class="dialog-inner">
+      <div class="dialog-header">
+        <h1 id="card-modal-title" class="dialog-title">Kartu Persetujuan Lengkap</h1>
+        <form method="dialog">
+          <button type="submit" value="close" class="btn btn-ghost-sm" aria-label="Tutup dialog">Tutup</button>
+        </form>
+      </div>
+      <pre id="card-modal-pre" class="card-pre"></pre>
+      <div class="dialog-footer">
+        <form method="dialog">
+          <button type="submit" value="close" class="btn btn-secondary" autofocus>Tutup</button>
+        </form>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Modal 2: Aksi Formulir Persetujuan (UBAH / EDIT / TOLAK / TUNDA / PIN Konfirmasi Kedua) -->
+  <dialog id="action-modal" closedby="closerequest" aria-labelledby="action-modal-title">
+    <div class="dialog-inner">
+      <div class="dialog-header">
+        <h1 id="action-modal-title" class="dialog-title">Konfirmasi Aksi</h1>
+        <button type="button" id="action-modal-close-x" class="btn btn-ghost-sm" aria-label="Batal dan tutup">Batal</button>
+      </div>
+      <form id="action-modal-form" class="stacked-form" novalidate>
+        <p id="action-modal-desc" class="dialog-desc"></p>
+        <div class="field" id="action-field-wrap">
+          <label id="action-field-label" for="action-field-input">Keterangan</label>
+          <span id="action-field-hint" class="hint"></span>
+          <textarea id="action-field-textarea" rows="6" data-error="action-field-error" hidden></textarea>
+          <input id="action-field-input" type="text" data-error="action-field-error" hidden>
+          <div id="action-field-error" class="error-msg">
+            <span role="img" aria-label="Error">⚠</span> Lengkapi isian terlebih dahulu.
+          </div>
+        </div>
+        <div id="action-modal-error" class="alert-box" hidden role="alert"></div>
+        <div class="dialog-footer">
+          <button type="button" id="action-modal-cancel" class="btn btn-secondary">Batal</button>
+          <button type="submit" id="action-modal-submit" class="btn btn-primary">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

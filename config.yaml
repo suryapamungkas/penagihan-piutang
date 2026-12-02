@@ -1,0 +1,74 @@
+agent:
+  nama: "Asisten Penagihan Maju Jaya Teknik"
+  mode: approval            # shadow | approval | paused
+  bahasa_default: id
+  zona_waktu_default: Asia/Jakarta
+
+usaha:
+  nama: "Maju Jaya Teknik"
+  penandatangan: "Bagian Administrasi Piutang"
+  jabatan: "Finance & Accounts Receivable"
+  pemilik:
+    nama: "Bu Ratna"
+    kontak_publik: "+62 811-2233-4455 · finance@majujayateknik.id"
+    kanal_persetujuan: "dashboard"
+    identitas_terverifikasi:
+      - "owner:bu-ratna"
+      - "+6281122334455"
+
+jadwal:
+  sinkronisasi_cron: "0 6 * * *"          # setiap hari 06:00
+  laporan_harian: "07:30"
+  laporan_mingguan: "Senin 08:00"
+  jendela_kirim:
+    hari: [Senin, Selasa, Rabu, Kamis, Jumat, Sabtu]
+    jam: ["08:00", "17:00"]               # waktu lokal pelanggan
+    hindari_hari_libur_nasional: true
+    kalender_libur_sumber: "SKB 3 Menteri RI 2026 (simulasi lokal)"
+
+kebijakan_penagihan:
+  min_gap_hari: 3
+  maks_pesan_per_hari: 1
+  maks_pesan_per_30_hari: 6
+  ambang_nominal_minimum: 100000
+  ambang_persetujuan_kuat: 25000000       # nominal >= Rp25.000.000: persetujuan individual + PIN
+  janji_bayar_grace_hari: 1
+  jeda_verifikasi_pembayaran_hari_kerja: 3
+  denda_keterlambatan_boleh_disebut: false
+  tahap:
+    S0: { hari: -3, aktif: false, untuk_segmen: [sering_telat, korporasi], kanal: [whatsapp], batch_boleh: true }
+    S1: { hari: 1,  aktif: true,  kanal: [whatsapp],          batch_boleh: true }
+    S2: { hari: 7,  aktif: true,  kanal: [whatsapp, email],   batch_boleh: true }
+    S3: { hari: 14, aktif: true,  kanal: [whatsapp, email],   batch_boleh: false }
+    S4: { hari: 30, aktif: true,  kanal: [email, whatsapp],   batch_boleh: false, review_isi_wajib: true }
+    S5: { hari: 45, aktif: true,  aksi: ringkasan_keputusan_pemilik }
+
+persetujuan:
+  ttl_jam: 24
+  pengingat_setelah_jam_kerja: 4
+  maks_pengingat: 2
+  batch_hanya_untuk: [S1, S2]
+  batch_hanya_risiko: [rendah]
+
+kanal:
+  whatsapp:
+    penyedia: "Mock WhatsApp Business Platform (Sandbox)"
+    gunakan_template_terdaftar: true
+  email:
+    pengirim: "penagihan@majujayateknik.id"
+    dkim_spf_dmarc: true
+
+kepatuhan:
+  frasa_terlarang_file: "frasa_terlarang.txt"
+  domain_tautan_diizinkan:
+    - "majujayateknik.id"
+    - "invoice.majujayateknik.id"
+  retensi_bulan: 24
+  masking_pii_di_log: true
+
+klasifikasi:
+  ambang_keyakinan_minimum: 0.75
+
+keselamatan:
+  kill_switch_perintah: "STOP SEMUA"
+  lanjut_perintah: "LANJUT"

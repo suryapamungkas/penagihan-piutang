@@ -1,0 +1,21 @@
+# Dependensi & build
+node_modules/
+dist/
+
+# Database lokal & file runtime SQLite (tidak di-commit ke Git)
+data/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+
+# Variabel lingkungan & rahasia
+.env
+.env.*
+
+# Dokumen spesifikasi internal (tidak di-commit ke repo)
+AGENT_PENAGIHAN_PIUTANG.md
+
+# File OS & editor
+.DS_Store
+Thumbs.db
+*.log

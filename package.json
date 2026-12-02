@@ -1,0 +1,25 @@
+{
+  "name": "agen-penagihan-piutang",
+  "version": "1.0.0",
+  "description": "Agen Penagihan Piutang — sistem pemantauan invoice, penyusunan draf pesan dengan persetujuan eksplisit pemilik, gerbang pra-kirim PS-01..PS-12, dan dasbor web",
+  "author": "Nur Hidayat Surya Pamungkas",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "start": "node src/server.ts",
+    "dev": "node --watch src/server.ts",
+    "seed": "node src/seed-cli.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test tests/golden.test.ts"
+  },
+  "dependencies": {
+    "yaml": "^2.7.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "typescript": "^5.8.0"
+  }
+}
